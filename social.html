@@ -2,351 +2,951 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GreeLand Gram</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Eloria Gram — Sundsvall</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg-color: #121212;
-            --card-bg: #1e1e1e;
-            --text-color: #ffffff;
-            --accent-color: #ff9800;
-            --border-color: #333;
+            --bg: #0b0e14;
+            --card: #151a23;
+            --card-2: #1e2532;
+            --text: #f4f7fb;
+            --muted: #8f9eb3;
+            --accent: #ff9f1c;
+            --danger: #ff4d6d;
+            --border: #263042;
         }
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
             margin: 0;
             padding: 0;
-            padding-bottom: 70px;
-            overflow-x: hidden;
-        }
-
-        /* Падающие клёновые листья на заднем плане (не мешают кликам благодаря pointer-events: none) */
-        .leaves-container {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none;
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             overflow: hidden;
-            z-index: 0;
         }
-        .leaf {
+        .snow-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+        .snowflake {
             position: absolute;
-            top: -10%;
-            width: 22px; height: 22px;
-            background: var(--accent-color);
-            opacity: 0.5;
-            border-radius: 0 50% 50% 50%;
-            animation: fall linear infinite;
+            top: -20px;
+            color: rgba(255, 255, 255, 0.75);
+            user-select: none;
+            animation: snowFall linear infinite;
         }
-        @keyframes fall {
-            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.7; }
-            100% { transform: translateY(110vh) rotate(360deg); opacity: 0.1; }
+        @keyframes snowFall {
+            0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0.85; }
+            50% { transform: translateY(50vh) translateX(12px) rotate(180deg); opacity: 1; }
+            100% { transform: translateY(105vh) translateX(-12px) rotate(360deg); opacity: 0.25; }
         }
-
-        /* Модальное окно выбора языка */
-        #lang-modal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.95);
-            z-index: 1000;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 20px; box-sizing: border-box;
+        .corner-tree {
+            position: fixed;
+            right: 12px;
+            bottom: 64px;
+            font-size: 34px;
+            line-height: 1;
+            z-index: 998;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 10px rgba(0, 255, 140, 0.25));
         }
-        .lang-btn {
-            background: #252525; color: #fff; border: 1px solid var(--accent-color);
-            padding: 14px 24px; margin: 8px; width: 80%; max-width: 300px;
-            border-radius: 12px; font-size: 16px; cursor: pointer; text-align: center;
-        }
-
-        /* Экран регистрации */
-        #auth-screen {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: var(--bg-color);
+        .top-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 56px;
+            background: rgba(15, 19, 27, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
             z-index: 900;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 20px; box-sizing: border-box;
         }
-        .auth-card {
-            background: var(--card-bg); padding: 25px; border-radius: 16px; width: 100%; max-width: 320px;
-            border: 1px solid var(--border-color); text-align: center;
+        .brand { font-weight: 800; font-size: 18px; color: var(--accent); }
+        .top-actions { display: flex; align-items: center; gap: 7px; }
+        .add-post-btn {
+            background: var(--accent);
+            color: #111;
+            border: none;
+            border-radius: 9px;
+            padding: 6px 10px;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
         }
-        .auth-input {
-            width: 100%; padding: 12px; margin: 10px 0; background: #2a2a2a; border: 1px solid #444;
-            color: #fff; border-radius: 8px; box-sizing: border-box; font-size: 16px;
+        .pill-user {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            background: var(--card-2);
+            padding: 4px 9px 4px 5px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            max-width: 160px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
-        .primary-btn {
-            background: var(--accent-color); color: #000; border: none; padding: 12px 20px;
-            font-weight: bold; border-radius: 8px; width: 100%; cursor: pointer; margin-top: 10px; font-size: 15px;
+        .pill-avatar {
+            width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
+            background: linear-gradient(135deg, #ff9f1c, #ff5400);
+            color: #111; font-size: 11px; font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
-
-        /* Шапка и контент */
-        .header {
-            padding: 15px; font-size: 20px; font-weight: bold; color: var(--accent-color);
-            border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;
-            position: relative; z-index: 10; background: var(--bg-color);
+        .crown-badge { display: inline-flex; align-items: center; font-size: 13px; line-height: 1; }
+        .main-scroll {
+            position: fixed; top: 56px; bottom: 58px; left: 0; right: 0;
+            overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 0 24px;
         }
-        .content { padding: 15px; position: relative; z-index: 10; }
-        .post-card {
-            background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 15px;
-            border: 1px solid var(--border-color);
+        .feed-column { max-width: 520px; margin: 0 auto; padding: 0 10px; }
+        .insta-post {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            margin-bottom: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
         }
-        .post-img { width: 100%; border-radius: 8px; margin-top: 10px; max-height: 300px; object-fit: cover; }
-        
-        /* Нижняя навигация */
-        .nav-bar {
-            position: fixed; bottom: 0; left: 0; width: 100%; height: 60px;
-            background: #1a1a1a; border-top: 1px solid var(--border-color);
-            display: flex; justify-content: space-around; align-items: center; z-index: 100;
+        .post-header { display: flex; justify-content: space-between; align-items: center; padding: 11px 13px; gap: 8px; }
+        .author-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .avatar-circle {
+            width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+            background: linear-gradient(135deg, #ff9f1c, #ff5400);
+            color: #111; font-weight: 800; font-size: 15px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            border: 1.5px solid rgba(255, 159, 28, 0.45);
         }
-        .nav-item {
-            color: #888; text-decoration: none; font-size: 12px; text-align: center; cursor: pointer;
-            background: none; border: none; flex: 1;
+        .post-author-line { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; }
+        .post-time { font-size: 11px; color: var(--muted); }
+        .post-actions-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+        .btn-subtle {
+            background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+            padding: 5px 8px; font-size: 11px; border-radius: 8px; cursor: pointer;
         }
-        .nav-item.active { color: var(--accent-color); }
-        .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
-
-        .hidden { display: none !important; }
-        .error-text { color: #ff5252; font-size: 12px; margin-top: 5px; }
+        .btn-danger {
+            background: rgba(255, 77, 109, 0.14); color: #ff859b; border: 1px solid rgba(255, 77, 109, 0.35);
+            padding: 5px 8px; font-size: 11px; border-radius: 8px; cursor: pointer;
+        }
+        .btn-ban {
+            background: rgba(255, 159, 28, 0.16); color: var(--accent); border: 1px solid rgba(255, 159, 28, 0.45);
+            padding: 5px 8px; font-size: 11px; font-weight: 700; border-radius: 8px; cursor: pointer;
+        }
+        .media-stage {
+            position: relative; width: 100%; background: #080a0f;
+            display: flex; align-items: center; justify-content: center; user-select: none; cursor: pointer;
+        }
+        .post-img { width: 100%; max-height: 430px; object-fit: cover; display: block; }
+        .double-tap-heart {
+            position: absolute; font-size: 74px; pointer-events: none;
+            animation: instaHeart 0.75s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
+        }
+        @keyframes instaHeart {
+            0% { opacity: 0; transform: scale(0.2); }
+            35% { opacity: 1; transform: scale(1.18); }
+            70% { opacity: 1; transform: scale(0.95); }
+            100% { opacity: 0; transform: scale(1.1); }
+        }
+        .post-body { padding: 11px 13px 13px; }
+        .reactions-wrap { position: relative; display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+        .reaction-btn {
+            background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+            border-radius: 999px; padding: 6px 11px; font-size: 13px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .reaction-btn.active { border-color: var(--accent); background: rgba(255, 159, 28, 0.18); }
+        .post-text { font-size: 14px; line-height: 1.45; margin-bottom: 10px; white-space: pre-wrap; }
+        .post-text b { color: var(--accent); margin-right: 5px; }
+        .comments-box { border-top: 1px solid var(--border); padding-top: 9px; }
+        .comment-item { font-size: 13px; margin-bottom: 5px; line-height: 1.35; }
+        .comment-author { font-weight: 700; color: var(--accent); margin-right: 6px; }
+        .comment-form { display: flex; gap: 8px; margin-top: 8px; }
+        .comment-form input {
+            flex: 1; padding: 9px 11px; background: var(--card-2);
+            border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 13px;
+        }
+        .comment-form button {
+            padding: 0 14px; border-radius: 10px; border: none;
+            background: var(--accent); color: #111; font-weight: 800; cursor: pointer;
+        }
+        .panel-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 15px; margin-bottom: 14px;
+        }
+        .panel-card h3 { margin: 0 0 10px; font-size: 16px; color: var(--accent); }
+        .toggle-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 12px; background: var(--card-2); border: 1px solid var(--border);
+            border-radius: 12px; margin-bottom: 10px; font-size: 13px;
+        }
+        .profile-avatar-block {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+            padding: 10px; background: var(--card-2); border-radius: 12px; border: 1px solid var(--border);
+        }
+        .profile-avatar-preview {
+            width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+            background: linear-gradient(135deg, #ff9f1c, #ff5400);
+            color: #111; font-size: 24px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 2px solid var(--accent);
+        }
+        .avatar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .mini-btn {
+            background: var(--card); color: var(--text); border: 1px solid var(--border);
+            border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .mini-btn.accent { border-color: var(--accent); color: var(--accent); }
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+        input.field, textarea.field, select.field {
+            width: 100%; padding: 11px 12px; background: var(--card-2);
+            border: 1px solid #354259; border-radius: 10px; color: var(--text); font-size: 14px; margin-bottom: 10px;
+        }
+        textarea.field { resize: vertical; min-height: 75px; }
+        .btn-full { width: 100%; border: none; border-radius: 10px; padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .btn-orange { background: linear-gradient(135deg, #ff9f1c, #ff7b00); color: #111; }
+        .btn-dark { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+        .upload-box {
+            display: block; text-align: center; padding: 11px; border: 1px dashed var(--accent);
+            border-radius: 10px; color: var(--accent); font-size: 13px; cursor: pointer;
+            margin-bottom: 10px; background: rgba(255, 159, 28, 0.06);
+        }
+        .preview-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+        .list-chip {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            background: var(--card-2); border: 1px solid var(--border); padding: 9px 12px;
+            border-radius: 12px; font-size: 13px; margin-bottom: 8px;
+        }
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+            display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1200;
+        }
+        .modal-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+        .modal-card h3 { margin: 0 0 10px; color: var(--accent); font-size: 16px; }
+        .modal-actions { display: flex; gap: 8px; margin-top: 6px; }
+        .bottom-nav {
+            position: fixed; left: 0; right: 0; bottom: 0; height: 58px;
+            background: #121620; border-top: 1px solid var(--border);
+            display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; z-index: 1000;
+        }
+        .nav-btn {
+            background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600;
+            border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        }
+        .nav-btn.active { color: var(--accent); background: rgba(255, 159, 28, 0.12); }
     </style>
 </head>
 <body>
+    <div class="snow-layer" id="snow-layer"></div>
+    <div class="corner-tree" title="Eloria RP — Sundsvall">🎄</div>
 
-    <!-- Фоновые падающие листья -->
-    <div class="leaves-container" id="leaves"></div>
-
-    <!-- 1. Выбор языка -->
-    <div id="lang-modal">
-        <h2 style="text-align:center; margin-bottom:20px;">Оберіть мову / Тілді таңдаңыз</h2>
-        <button class="lang-btn" onclick="setLanguage('ru')">🇷🇺 Русский</button>
-        <button class="lang-btn" onclick="setLanguage('uk')">🇺🇦 Українська</button>
-        <button class="lang-btn" onclick="setLanguage('kk')">🇰🇿 Қазақша</button>
-        <button class="lang-btn" onclick="setLanguage('en')">🇬🇧 English</button>
-    </div>
-
-    <!-- 2. Первичная регистрация -->
-    <div id="auth-screen" class="hidden">
-        <div class="auth-card">
-            <h3 id="auth-title">Регистрация</h3>
-            <p id="auth-desc" style="font-size: 13px; color: #aaa;">Введите юзернейм (от 5 до 12 символов)</p>
-            <input type="text" id="username-input" class="auth-input" placeholder="Username">
-            <div id="auth-error" class="error-text"></div>
-            <button class="primary-btn" id="auth-btn" onclick="registerUser()">Продолжить</button>
+    <div class="top-bar">
+        <div class="brand">Eloria Gram</div>
+        <div class="top-actions">
+            <button class="add-post-btn" onclick="toggleComposer()">➕ Пост</button>
+            <div class="pill-user" id="header-user">
+                <span class="pill-avatar" id="header-avatar">Г</span>
+                <span id="header-nick-text">Гость</span>
+                <span class="crown-badge" id="header-crown" style="display:none;" title="Администратор Eloria RP">👑</span>
+            </div>
         </div>
     </div>
 
-    <!-- Основной интерфейс соцсети -->
-    <div id="main-app" class="hidden">
-        <div class="header">
-            <span>GreeLand Gram</span>
-            <span id="current-user-lbl" style="font-size: 13px; color: var(--accent-color);"></span>
-        </div>
+    <div class="main-scroll" id="main-scroll">
+        <div class="feed-column">
+            <div id="tab-feed">
+                <div class="panel-card" id="composer-box" style="display:none;">
+                    <h3>📸 Новая публикация</h3>
+                    <label>Подпись к посту:</label>
+                    <textarea id="post-text" class="field" placeholder="Сундсвалль, Stenstaden, Alnön — что нового?"></textarea>
+                    <label class="upload-box">
+                        🖼️ Выбрать фото из галереи
+                        <input type="file" id="post-photo-input" accept="image/*" style="display:none;" onchange="handlePostPhoto(this)">
+                    </label>
+                    <div id="post-photo-preview"></div>
+                    <button class="btn-full btn-orange" onclick="createPost()">ОПУБЛИКОВАТЬ</button>
+                </div>
+                <div id="posts-container"></div>
+            </div>
 
-        <!-- Лента -->
-        <div id="tab-feed" class="content">
-            <div id="posts-container"></div>
-        </div>
+            <div id="tab-auth" style="display:none;">
+                <div class="panel-card">
+                    <h3>👤 Мой аккаунт Eloria Gram</h3>
+                    <div id="auth-status-text" style="font-size:13px; color:var(--muted); margin-bottom:12px;"></div>
 
-        <!-- Создать пост -->
-        <div id="tab-create" class="content hidden">
-            <h3 id="create-title">Новая публикация</h3>
-            <textarea id="post-text" class="auth-input" placeholder="Что у вас нового?" rows="4" style="resize:none;"></textarea>
-            <label style="display:block; margin: 12px 0; font-size: 14px; color: var(--accent-color); cursor:pointer; text-align:center; background:#1e1e1e; padding:10px; border-radius:8px; border:1px dashed var(--accent-color);">
-                📷 Прикрепить фото из галереи
-                <input type="file" id="post-file" accept="image/*" style="display:none;" onchange="previewImage(this)">
-            </label>
-            <div id="image-preview-container"></div>
-            <button class="primary-btn" onclick="createPost()">Опубликовать</button>
-        </div>
+                    <div class="profile-avatar-block">
+                        <div id="profile-avatar-box"></div>
+                        <div style="flex:1;">
+                            <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Аватарка профиля</div>
+                            <div class="avatar-actions">
+                                <label class="mini-btn accent">
+                                    📷 Загрузить фото
+                                    <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" onchange="handleAvatarUpload(this)">
+                                </label>
+                                <button type="button" class="mini-btn" onclick="clearAvatar()">Убрать</button>
+                            </div>
+                        </div>
+                    </div>
 
-        <!-- Профиль -->
-        <div id="tab-profile" class="content hidden">
-            <div class="post-card" style="text-align: center;">
-                <h2 id="profile-username" style="color: var(--accent-color);">User</h2>
-                <div style="display: flex; justify-content: space-around; margin: 15px 0;">
-                    <div><b id="posts-count">0</b><br><span style="font-size: 12px; color:#888;">Посты</span></div>
-                    <div><b id="followers-count">142</b><br><span style="font-size: 12px; color:#888;">Подписчики</span></div>
-                    <div><b id="following-count">56</b><br><span style="font-size: 12px; color:#888;">Подписки</span></div>
+                    <label>Ваш никнейм (3–20 символов):</label>
+                    <input type="text" id="reg-nickname" class="field" placeholder="Например: Alex_Sundsvall">
+
+                    <label>О себе / статус:</label>
+                    <input type="text" id="reg-bio" class="field" placeholder="Sundsvall • Eloria RP">
+
+                    <div id="admin-unlock-box">
+                        <label>🔐 Секретный код администратора:</label>
+                        <input type="password" id="admin-secret-input" class="field" placeholder="Введите секретный код">
+                        <button type="button" class="btn-full btn-dark" onclick="unlockAdminByCode()" style="margin-bottom:10px;">АКТИВИРОВАТЬ РЕЖИМ АДМИНА</button>
+                    </div>
+
+                    <div id="admin-active-box" style="display:none;">
+                        <div class="toggle-row">
+                            <span>👑 Режим админа активен</span>
+                            <button type="button" class="btn-danger" onclick="disableAdminMode()">Отключить</button>
+                        </div>
+                        <div class="toggle-row" id="crown-visibility-row">
+                            <span>Показывать корону рядом с ником</span>
+                            <input type="checkbox" id="crown-visible-toggle" onchange="toggleCrownVisibility(this.checked)">
+                        </div>
+                    </div>
+
+                    <button class="btn-full btn-orange" onclick="saveAccount()" style="margin-bottom:8px;">СОХРАНИТЬ ПРОФИЛЬ</button>
+                    <button class="btn-full btn-dark" onclick="logoutAccount()">ВЫЙТИ ИЗ АККАУНТА</button>
+                </div>
+            </div>
+
+            <div id="tab-settings" style="display:none;">
+                <div class="panel-card">
+                    <h3>🔨 Забаненные в соцсети (Админ)</h3>
+                    <p style="font-size:13px; color:var(--muted); margin-top:0;">
+                        Пользователи, забаненные администратором в Eloria Gram, скрываются из ленты.
+                    </p>
+                    <div id="banned-users-list"></div>
+                </div>
+
+                <div class="panel-card">
+                    <h3>🚫 Ваш личный чёрный список</h3>
+                    <p style="font-size:13px; color:var(--muted); margin-top:0;">
+                        Посты этих игроков скрыты лично у вас в ленте.
+                    </p>
+                    <div id="blocked-users-list"></div>
+                </div>
+
+                <div class="panel-card" id="reports-card" style="display:none;">
+                    <h3>🚩 Поданные жалобы</h3>
+                    <div id="reports-list"></div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Настройки -->
-        <div id="tab-settings" class="content hidden">
-            <h3 id="settings-title">Настройки аккаунта</h3>
-            <div class="post-card">
-                <p id="change-nick-lbl">Изменить никнейм (5-12 символов):</p>
-                <input type="text" id="new-username" class="auth-input" placeholder="Новый юзернейм">
-                <button class="primary-btn" onclick="updateUsername()">Сохранить</button>
+    <div class="modal-backdrop" id="report-modal">
+        <div class="modal-card">
+            <h3>🚩 Жалоба на пользователя</h3>
+            <div id="report-target-info" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></div>
+
+            <label>Выберите пункт нарушения:</label>
+            <select id="report-reason" class="field">
+                <option value="Пункт 1: Спам, флуд или реклама">Пункт 1: Спам, флуд или реклама</option>
+                <option value="Пункт 2: Оскорбления или токсичность">Пункт 2: Оскорбления или токсичность</option>
+                <option value="Пункт 3: Запрещённый / 18+ контент">Пункт 3: Запрещённый / 18+ контент</option>
+                <option value="Пункт 4: Иное нарушение правил">Пункт 4: Иное нарушение правил</option>
+            </select>
+
+            <label>Подробности (необязательно):</label>
+            <textarea id="report-details" class="field" placeholder="Опишите нарушение..."></textarea>
+
+            <div class="modal-actions">
+                <button class="btn-full btn-orange" onclick="submitReport()">ОТПРАВИТЬ ЖАЛОБУ</button>
+                <button class="btn-full btn-dark" onclick="closeReportModal()">ОТМЕНА</button>
             </div>
-            <button class="primary-btn" style="background:#ff5252; color:#fff;" onclick="logout()">Выйти из аккаунта</button>
         </div>
+    </div>
 
-        <!-- Нижняя панель навигации -->
-        <div class="nav-bar">
-            <button class="nav-item active" onclick="switchTab('feed', this)"><span class="nav-icon">🏠</span>Лента</button>
-            <button class="nav-item" onclick="switchTab('create', this)"><span class="nav-icon">➕</span>Создать</button>
-            <button class="nav-item" onclick="switchTab('profile', this)"><span class="nav-icon">👤</span>Профиль</button>
-            <button class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Настройки</button>
-        </div>
+    <div class="bottom-nav">
+        <button class="nav-btn active" id="nav-feed" onclick="switchTab('feed')"><span>📰</span><span>Лента</span></button>
+        <button class="nav-btn" id="nav-auth" onclick="switchTab('auth')"><span>👤</span><span>Аккаунт</span></button>
+        <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')"><span>🚫</span><span>Блокировки</span></button>
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+        const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+        if (tg) tg.expand();
 
-        let currentLang = localStorage.getItem('greeland_lang');
-        let currentUser = localStorage.getItem('greeland_username');
-        let selectedImage = null;
+        // Укажите URL вашего сервиса на Render, например: "https://eloria-backend.onrender.com"
+        const BACKEND_URL = "";
+        // Замените на свой секретный код администратора
+        const ADMIN_SECRET_CODE = "ELORIA-SUNDSVALL-ADMIN";
 
-        const translations = {
-            ru: { title: "Регистрация", desc: "Введите юзернейм (от 5 до 12 символов)", btn: "Войти", err: "Длина от 5 до 12 символов!", createHead: "Новая публикация", setHead: "Настройки аккаунта", chNick: "Изменить никнейм (5-12 символов):" },
-            uk: { title: "Реєстрація", desc: "Введіть юзернейм (від 5 до 12 символів)", btn: "Увійти", err: "Довжина від 5 до 12 символів!", createHead: "Нова публікація", setHead: "Налаштування аккаунта", chNick: "Змінити нікнейм (5-12 символів):" },
-            kk: { title: "Тіркелу", desc: "Юзернейм енгізіңіз (5-12 таңба)", btn: "Кіру", err: "Ұзындығы 5 пен 12 аралығында болуы тиіс!", createHead: "Жаңа жарияланым", setHead: "Аккаунт баптаулары", chNick: "Никнеймді өзгерту (5-12 таңба):" },
-            en: { title: "Registration", desc: "Enter username (5 to 12 chars)", btn: "Log in", err: "Length must be 5-12 chars!", createHead: "New Post", setHead: "Account Settings", chNick: "Change username (5-12 chars):" }
+        const STORAGE_KEYS = {
+            USER: "eloria_gram_user_sundsvall_v1",
+            POSTS: "eloria_gram_posts_sundsvall_v1",
+            BLOCKED: "eloria_gram_blocked_sundsvall_v1",
+            BANNED: "eloria_gram_banned_sundsvall_v1",
+            REPORTS: "eloria_gram_reports_sundsvall_v1"
         };
 
-        function initApp() {
-            if (!currentLang) {
-                document.getElementById('lang-modal').classList.remove('hidden');
-            } else {
-                document.getElementById('lang-modal').classList.add('hidden');
-                if (!currentUser) {
-                    document.getElementById('auth-screen').classList.remove('hidden');
-                    applyLanguage();
-                } else {
-                    document.getElementById('main-app').classList.remove('hidden');
-                    updateUserData();
-                    loadPosts();
-                }
+        const REACTIONS = [
+            { key: "like", icon: "👍" },
+            { key: "dislike", icon: "👎" },
+            { key: "heart", icon: "❤️" },
+            { key: "poop", icon: "💩" }
+        ];
+
+        let draftPhoto = null;
+        let draftAvatar = null;
+        let lastTapTime = 0;
+        let reportTarget = null;
+
+        (function initSnow() {
+            const layer = document.getElementById("snow-layer");
+            const symbols = ["❄", "❅", "•"];
+            for (let i = 0; i < 22; i++) {
+                const el = document.createElement("div");
+                el.className = "snowflake";
+                el.textContent = symbols[i % symbols.length];
+                el.style.left = Math.random() * 100 + "vw";
+                el.style.fontSize = (10 + Math.random() * 10) + "px";
+                el.style.animationDuration = (6 + Math.random() * 7) + "s";
+                el.style.animationDelay = (-Math.random() * 8) + "s";
+                layer.appendChild(el);
             }
-            createLeaves();
+        })();
+
+        function toggleComposer() {
+            switchTab("feed");
+            const box = document.getElementById("composer-box");
+            box.style.display = box.style.display === "none" ? "block" : "none";
+            document.getElementById("main-scroll").scrollTop = 0;
         }
 
-        function setLanguage(lang) {
-            localStorage.setItem('greeland_lang', lang);
-            currentLang = lang;
-            document.getElementById('lang-modal').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
-            applyLanguage();
+        function getCurrentUser() {
+            const saved = localStorage.getItem(STORAGE_KEYS.USER);
+            if (saved) return JSON.parse(saved);
+            const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+            if (tgUser && tgUser.first_name) {
+                return {
+                    nickname: tgUser.username || tgUser.first_name,
+                    bio: "Sundsvall • Eloria RP",
+                    avatar: null,
+                    isAdmin: false,
+                    showCrown: true,
+                    registered: true
+                };
+            }
+            return null;
         }
 
-        function applyLanguage() {
-            let t = translations[currentLang] || translations['ru'];
-            document.getElementById('auth-title').innerText = t.title;
-            document.getElementById('auth-desc').innerText = t.desc;
-            document.getElementById('auth-btn').innerText = t.btn;
-            document.getElementById('create-title').innerText = t.createHead;
-            document.getElementById('settings-title').innerText = t.setHead;
-            document.getElementById('change-nick-lbl').innerText = t.chNick;
+        function saveUserObject(user) {
+            localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
         }
 
-        function registerUser() {
-            let val = document.getElementById('username-input').value.trim();
-            let err = document.getElementById('auth-error');
-            let t = translations[currentLang] || translations['ru'];
+        function isCurrentUserAdmin(user = getCurrentUser()) {
+            return Boolean(user && user.registered && user.isAdmin);
+        }
 
-            if (val.length < 5 || val.length > 12) {
-                err.innerText = t.err;
+        function shouldShowCrown(user = getCurrentUser()) {
+            return Boolean(user && user.registered && user.isAdmin && user.showCrown !== false);
+        }
+
+        function getPosts() {
+            const raw = localStorage.getItem(STORAGE_KEYS.POSTS);
+            if (raw) return JSON.parse(raw);
+            const initial = [
+                {
+                    id: "post_sundsvall_1",
+                    author: "Eloria_Sundsvall",
+                    authorAvatar: null,
+                    authorCrown: true,
+                    time: "Сегодня",
+                    text: "🇸🇪 Добро пожаловать в Eloria Gram! События Eloria RP проходят в Сундсвалле: Stenstaden, Norra/Södra Berget, мост и остров Alnön.",
+                    image: null,
+                    reactions: { like: 10, dislike: 0, heart: 22, poop: 0 },
+                    myReactions: {},
+                    comments: [{ author: "Polisen_SE", text: "Патруль на связи!" }]
+                }
+            ];
+            localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(initial));
+            return initial;
+        }
+
+        function savePosts(posts) { localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts)); }
+        function getBlockedUsers() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BLOCKED) || "[]"); }
+        function saveBlockedUsers(list) { localStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(list)); }
+        function getBannedUsers() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BANNED) || "[]"); }
+        function saveBannedUsers(list) { localStorage.setItem(STORAGE_KEYS.BANNED, JSON.stringify(list)); }
+        function getReports() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.REPORTS) || "[]"); }
+        function saveReports(list) { localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(list)); }
+
+        function switchTab(tab) {
+            ["feed", "auth", "settings"].forEach(t => {
+                document.getElementById(`tab-${t}`).style.display = t === tab ? "block" : "none";
+                document.getElementById(`nav-${t}`).classList.toggle("active", t === tab);
+            });
+            document.getElementById("main-scroll").scrollTop = 0;
+            renderAll();
+        }
+
+        function unlockAdminByCode() {
+            const input = document.getElementById("admin-secret-input");
+            const entered = (input ? input.value : "").trim();
+            if (!entered) {
+                alert("Введите секретный код администратора.");
                 return;
             }
-            localStorage.setItem('greeland_username', val);
-            currentUser = val;
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('main-app').classList.remove('hidden');
-            updateUserData();
-            loadPosts();
-        }
-
-        function updateUserData() {
-            document.getElementById('current-user-lbl').innerText = "@" + currentUser;
-            document.getElementById('profile-username').innerText = "@" + currentUser;
-        }
-
-        function logout() {
-            localStorage.removeItem('greeland_username');
-            location.reload();
-        }
-
-        function updateUsername() {
-            let val = document.getElementById('new-username').value.trim();
-            if (val.length >= 5 && val.length <= 12) {
-                localStorage.setItem('greeland_username', val);
-                currentUser = val;
-                alert("Успешно изменено!");
-                location.reload();
-            } else {
-                alert("Ошибка! Длина от 5 до 12 символов.");
+            if (entered !== ADMIN_SECRET_CODE) {
+                alert("Неверный секретный код.");
+                return;
             }
+            const current = getCurrentUser() || {
+                nickname: document.getElementById("reg-nickname").value.trim() || "Admin_Sundsvall",
+                bio: document.getElementById("reg-bio").value.trim() || "Администратор Eloria RP",
+                avatar: draftAvatar,
+                registered: true
+            };
+            current.isAdmin = true;
+            current.showCrown = true;
+            current.registered = true;
+            saveUserObject(current);
+            if (input) input.value = "";
+            alert("Режим администратора активирован.");
+            renderAll();
         }
 
-        function createLeaves() {
-            const container = document.getElementById('leaves');
-            for (let i = 0; i < 14; i++) {
-                let leaf = document.createElement('div');
-                leaf.className = 'leaf';
-                leaf.style.left = Math.random() * 100 + 'vw';
-                leaf.style.animationDuration = (Math.random() * 6 + 4) + 's';
-                leaf.style.animationDelay = (Math.random() * 5) + 's';
-                container.appendChild(leaf);
+        function disableAdminMode() {
+            const current = getCurrentUser();
+            if (!current) return;
+            current.isAdmin = false;
+            current.showCrown = false;
+            saveUserObject(current);
+            alert("Режим администратора отключён.");
+            renderAll();
+        }
+
+        function toggleCrownVisibility(checked) {
+            const current = getCurrentUser();
+            if (!current) return;
+            current.showCrown = checked;
+            saveUserObject(current);
+            renderAll();
+        }
+
+        function handleAvatarUpload(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                draftAvatar = e.target.result;
+                const current = getCurrentUser() || {};
+                saveUserObject({
+                    nickname: document.getElementById("reg-nickname").value.trim() || current.nickname || "Player_SE",
+                    bio: document.getElementById("reg-bio").value.trim() || current.bio || "Sundsvall • Eloria RP",
+                    avatar: draftAvatar,
+                    isAdmin: Boolean(current.isAdmin),
+                    showCrown: current.showCrown !== false,
+                    registered: true
+                });
+                renderAll();
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+
+        function clearAvatar() {
+            draftAvatar = null;
+            const current = getCurrentUser();
+            if (current) {
+                current.avatar = null;
+                saveUserObject(current);
             }
+            document.getElementById("avatar-file-input").value = "";
+            renderAll();
         }
 
-        function previewImage(input) {
-            if (input.files && input.files[0]) {
-                let reader = new FileReader();
-                reader.onload = function(e) {
-                    selectedImage = e.target.result;
-                    document.getElementById('image-preview-container').innerHTML = `<img src="${selectedImage}" style="width:100%; max-height:160px; border-radius:8px; margin-top:10px; object-fit:cover;">`;
-                }
-                reader.readAsDataURL(input.files[0]);
+        function saveAccount() {
+            const nick = document.getElementById("reg-nickname").value.trim();
+            const bio = document.getElementById("reg-bio").value.trim();
+            if (nick.length < 3 || nick.length > 20) {
+                alert("Никнейм должен быть от 3 до 20 символов.");
+                return;
             }
+            const current = getCurrentUser() || {};
+            saveUserObject({
+                nickname: nick,
+                bio: bio || "Sundsvall • Eloria RP",
+                avatar: draftAvatar !== null ? draftAvatar : (current.avatar || null),
+                isAdmin: Boolean(current.isAdmin),
+                showCrown: current.isAdmin ? document.getElementById("crown-visible-toggle").checked : false,
+                registered: true
+            });
+            alert(`Профиль «${nick}» сохранён.`);
+            renderAll();
         }
 
-        function switchTab(tabName, btn) {
-            document.querySelectorAll('.content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            document.getElementById('tab-' + tabName).classList.remove('hidden');
-            btn.classList.add('active');
+        function logoutAccount() {
+            draftAvatar = null;
+            localStorage.removeItem(STORAGE_KEYS.USER);
+            document.getElementById("reg-nickname").value = "";
+            document.getElementById("reg-bio").value = "";
+            document.getElementById("avatar-file-input").value = "";
+            renderAll();
+        }
+
+        function handlePostPhoto(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                draftPhoto = e.target.result;
+                document.getElementById("post-photo-preview").innerHTML =
+                    `<img src="${draftPhoto}" class="preview-img" alt="Предпросмотр">`;
+            };
+            reader.readAsDataURL(input.files[0]);
         }
 
         function createPost() {
-            let text = document.getElementById('post-text').value.trim();
-            if (!text && !selectedImage) return;
-
-            let posts = JSON.parse(localStorage.getItem('greeland_posts') || '[]');
-            posts.unshift({ user: currentUser, text: text, image: selectedImage, time: 'Только что' });
-            localStorage.setItem('greeland_posts', JSON.stringify(posts));
-
-            document.getElementById('post-text').value = '';
-            document.getElementById('post-file').value = '';
-            document.getElementById('image-preview-container').innerHTML = '';
-            selectedImage = null;
-
-            loadPosts();
-            switchTab('feed', document.querySelector('.nav-item'));
+            const user = getCurrentUser();
+            if (!user || !user.registered) {
+                alert("Сначала укажите никнейм во вкладке «Аккаунт».");
+                switchTab("auth");
+                return;
+            }
+            const text = document.getElementById("post-text").value.trim();
+            if (!text && !draftPhoto) {
+                alert("Добавьте текст или фото.");
+                return;
+            }
+            const posts = getPosts();
+            posts.unshift({
+                id: "post_" + Date.now(),
+                author: user.nickname,
+                authorAvatar: user.avatar || null,
+                authorCrown: shouldShowCrown(user),
+                time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
+                text,
+                image: draftPhoto,
+                reactions: { like: 0, dislike: 0, heart: 0, poop: 0 },
+                myReactions: {},
+                comments: []
+            });
+            savePosts(posts);
+            document.getElementById("post-text").value = "";
+            document.getElementById("post-photo-input").value = "";
+            document.getElementById("post-photo-preview").innerHTML = "";
+            document.getElementById("composer-box").style.display = "none";
+            draftPhoto = null;
+            renderPosts();
         }
 
-        function loadPosts() {
-            let posts = JSON.parse(localStorage.getItem('greeland_posts') || '[]');
-            let container = document.getElementById('posts-container');
-            document.getElementById('posts-count').innerText = posts.filter(p => p.user === currentUser).length;
+        function handleMediaDoubleTap(postId, containerEl) {
+            const now = Date.now();
+            if (now - lastTapTime < 320) {
+                const heart = document.createElement("div");
+                heart.className = "double-tap-heart";
+                heart.textContent = "❤️";
+                containerEl.appendChild(heart);
+                setTimeout(() => heart.remove(), 800);
 
-            if (posts.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:#777; margin-top:30px;">Нет публикаций</p>';
+                const posts = getPosts();
+                const post = posts.find(p => p.id === postId);
+                if (post) {
+                    post.myReactions = post.myReactions || {};
+                    post.reactions = post.reactions || { like: 0, dislike: 0, heart: 0, poop: 0 };
+                    if (!post.myReactions.heart) {
+                        post.myReactions.heart = true;
+                        post.reactions.heart = (post.reactions.heart || 0) + 1;
+                        savePosts(posts);
+                        setTimeout(renderPosts, 350);
+                    }
+                }
+            }
+            lastTapTime = now;
+        }
+
+        function toggleReaction(postId, key) {
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            post.reactions = post.reactions || { like: 0, dislike: 0, heart: 0, poop: 0 };
+            post.myReactions = post.myReactions || {};
+            if (post.myReactions[key]) {
+                post.myReactions[key] = false;
+                post.reactions[key] = Math.max(0, (post.reactions[key] || 0) - 1);
+            } else {
+                post.myReactions[key] = true;
+                post.reactions[key] = (post.reactions[key] || 0) + 1;
+            }
+            savePosts(posts);
+            renderPosts();
+        }
+
+        function addComment(postId) {
+            const user = getCurrentUser();
+            if (!user || !user.registered) {
+                alert("Укажите никнейм во вкладке «Аккаунт».");
+                switchTab("auth");
+                return;
+            }
+            const input = document.getElementById(`comment-input-${postId}`);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            post.comments = post.comments || [];
+            post.comments.push({ author: user.nickname, text });
+            savePosts(posts);
+            input.value = "";
+            renderPosts();
+        }
+
+        function openReportModal(postId, authorName) {
+            reportTarget = { postId, authorName };
+            document.getElementById("report-target-info").textContent = `Нарушитель: @${authorName}`;
+            document.getElementById("report-details").value = "";
+            document.getElementById("report-modal").style.display = "flex";
+        }
+
+        function closeReportModal() {
+            reportTarget = null;
+            document.getElementById("report-modal").style.display = "none";
+        }
+
+        function submitReport() {
+            if (!reportTarget) return;
+            const user = getCurrentUser();
+            const reporter = user && user.registered ? user.nickname : "Гость";
+            const reason = document.getElementById("report-reason").value;
+            const details = document.getElementById("report-details").value.trim();
+
+            const entry = {
+                id: "rep_" + Date.now(),
+                target: reportTarget.authorName,
+                postId: reportTarget.postId,
+                reporter,
+                reason,
+                details,
+                time: new Date().toLocaleString("ru-RU")
+            };
+            const reports = getReports();
+            reports.unshift(entry);
+            saveReports(reports);
+
+            if (BACKEND_URL) {
+                fetch(`${BACKEND_URL}/api/submit`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        content: `🚩 <b>Жалоба в Eloria Gram (Sundsvall)</b>\n👤 <b>Нарушитель:</b> @${escapeHtml(entry.target)}\n👮 <b>Отправил:</b> ${escapeHtml(entry.reporter)}\n📌 <b>Причина:</b> ${escapeHtml(entry.reason)}\n📝 <b>Детали:</b> ${escapeHtml(entry.details || "—")}`
+                    })
+                }).catch(() => {});
+            }
+
+            closeReportModal();
+            alert(`Жалоба на @${entry.target} отправлена.`);
+            renderModerationLists();
+        }
+
+        function banUserInSocial(authorName) {
+            if (!isCurrentUserAdmin()) {
+                alert("Банить в соцсети может только администратор.");
+                return;
+            }
+            const current = getCurrentUser();
+            if (current && current.nickname === authorName) {
+                alert("Нельзя забанить самого себя.");
+                return;
+            }
+            const banned = getBannedUsers();
+            if (!banned.includes(authorName)) {
+                banned.push(authorName);
+                saveBannedUsers(banned);
+                alert(`Пользователь @${authorName} забанен в Eloria Gram.`);
+                renderAll();
+            }
+        }
+
+        function unbanUserInSocial(authorName) {
+            if (!isCurrentUserAdmin()) return;
+            saveBannedUsers(getBannedUsers().filter(u => u !== authorName));
+            renderAll();
+        }
+
+        function blockUser(authorName) {
+            const current = getCurrentUser();
+            if (current && current.nickname === authorName) return;
+            const blocked = getBlockedUsers();
+            if (!blocked.includes(authorName)) {
+                blocked.push(authorName);
+                saveBlockedUsers(blocked);
+                renderAll();
+            }
+        }
+
+        function unblockUser(authorName) {
+            saveBlockedUsers(getBlockedUsers().filter(u => u !== authorName));
+            renderAll();
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function renderAvatarMarkup(name, avatarUrl, className) {
+            const letter = escapeHtml((name || "E")[0].toUpperCase());
+            if (avatarUrl) return `<img src="${avatarUrl}" class="${className}" alt="${letter}">`;
+            return `<div class="${className}">${letter}</div>`;
+        }
+
+        function renderPosts() {
+            const container = document.getElementById("posts-container");
+            const blocked = getBlockedUsers();
+            const banned = getBannedUsers();
+            const currentUser = getCurrentUser();
+            const adminActive = isCurrentUserAdmin(currentUser);
+
+            const posts = getPosts().filter(p => !blocked.includes(p.author) && !banned.includes(p.author));
+            if (!posts.length) {
+                container.innerHTML = '<div class="panel-card" style="color:var(--muted); text-align:center;">Постов пока нет или авторы скрыты/забанены.</div>';
                 return;
             }
 
-            container.innerHTML = posts.map(p => `
-                <div class="post-card">
-                    <b>@${p.user}</b> <span style="font-size:11px; color:#888; float:right;">${p.time}</span>
-                    <p style="margin: 10px 0 5px 0; word-break: break-word;">${p.text || ''}</p>
-                    ${p.image ? `<img src="${p.image}" class="post-img">` : ''}
-                </div>
-            `).join('');
+            container.innerHTML = posts.map(post => {
+                const isOwnPost = Boolean(currentUser && currentUser.registered && currentUser.nickname === post.author);
+                const effectiveAvatar = isOwnPost && currentUser.avatar ? currentUser.avatar : post.authorAvatar;
+                const showAuthorCrown = isOwnPost ? shouldShowCrown(currentUser) : Boolean(post.authorCrown);
+                const safeAuthorJs = escapeHtml(post.author).replace(/'/g, "\\'");
+
+                const reactionsHtml = REACTIONS.map(r => {
+                    const count = (post.reactions && post.reactions[r.key]) || 0;
+                    const active = post.myReactions && post.myReactions[r.key] ? "active" : "";
+                    return `<button class="reaction-btn ${active}" onclick="toggleReaction('${post.id}', '${r.key}')">${r.icon} <span>${count}</span></button>`;
+                }).join("");
+
+                const commentsHtml = (post.comments || []).map(c =>
+                    `<div class="comment-item"><span class="comment-author">${escapeHtml(c.author)}</span>${escapeHtml(c.text)}</div>`
+                ).join("");
+
+                return `
+                    <article class="insta-post">
+                        <div class="post-header">
+                            <div class="author-row">
+                                ${renderAvatarMarkup(post.author, effectiveAvatar, "avatar-circle")}
+                                <div>
+                                    <div class="post-author-line">
+                                        <span>${escapeHtml(post.author)}</span>
+                                        ${showAuthorCrown ? '<span class="crown-badge" title="Администратор">👑</span>' : ""}
+                                    </div>
+                                    <div class="post-time">${escapeHtml(post.time || "")}</div>
+                                </div>
+                            </div>
+                            <div class="post-actions-right">
+                                <button class="btn-subtle" onclick="openReportModal('${post.id}', '${safeAuthorJs}')">🚩 Жалоба</button>
+                                <button class="btn-danger" onclick="blockUser('${safeAuthorJs}')">Блок</button>
+                                ${adminActive ? `<button class="btn-ban" onclick="banUserInSocial('${safeAuthorJs}')">🔨 Бан</button>` : ""}
+                            </div>
+                        </div>
+                        ${post.image ? `<div class="media-stage" onclick="handleMediaDoubleTap('${post.id}', this)"><img src="${post.image}" class="post-img" alt="Фото"></div>` : ""}
+                        <div class="post-body">
+                            <div class="reactions-wrap">${reactionsHtml}</div>
+                            ${post.text ? `<div class="post-text"><b>${escapeHtml(post.author)}</b>${escapeHtml(post.text)}</div>` : ""}
+                            <div class="comments-box">
+                                ${commentsHtml}
+                                <div class="comment-form">
+                                    <input type="text" id="comment-input-${post.id}" placeholder="Добавить комментарий...">
+                                    <button onclick="addComment('${post.id}')">➤</button>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join("");
         }
 
-        window.onload = initApp;
+        function renderModerationLists() {
+            const blockedBox = document.getElementById("blocked-users-list");
+            const bannedBox = document.getElementById("banned-users-list");
+            const reportsCard = document.getElementById("reports-card");
+            const reportsBox = document.getElementById("reports-list");
+            const adminActive = isCurrentUserAdmin();
+
+            const blocked = getBlockedUsers();
+            blockedBox.innerHTML = blocked.length
+                ? blocked.map(name =>
+                    `<div class="list-chip"><span>@${escapeHtml(name)}</span><button class="btn-danger" onclick="unblockUser('${escapeHtml(name).replace(/'/g, "\\'")}')">Разблокировать</button></div>`
+                ).join("")
+                : '<div style="font-size:13px; color:var(--muted);">Личный чёрный список пуст.</div>';
+
+            const banned = getBannedUsers();
+            bannedBox.innerHTML = banned.length
+                ? banned.map(name =>
+                    `<div class="list-chip"><span>🔨 @${escapeHtml(name)}</span>${adminActive ? `<button class="btn-ban" onclick="unbanUserInSocial('${escapeHtml(name).replace(/'/g, "\\'")}')">Разбанить</button>` : '<span style="font-size:11px; color:var(--muted);">Только для админа</span>'}</div>`
+                ).join("")
+                : '<div style="font-size:13px; color:var(--muted);">Забаненных пользователей нет.</div>';
+
+            const reports = getReports();
+            if (adminActive && reports.length) {
+                reportsCard.style.display = "block";
+                reportsBox.innerHTML = reports.map(r =>
+                    `<div class="list-chip" style="flex-direction:column; align-items:flex-start;">
+                        <div><b>Нарушитель:</b> @${escapeHtml(r.target)} • <span style="color:var(--accent);">${escapeHtml(r.reason)}</span></div>
+                        <div style="font-size:12px; color:var(--muted);">От @${escapeHtml(r.reporter)} (${escapeHtml(r.time)})</div>
+                        ${r.details ? `<div style="font-size:12px; margin-top:3px;">${escapeHtml(r.details)}</div>` : ""}
+                    </div>`
+                ).join("");
+            } else {
+                reportsCard.style.display = "none";
+            }
+        }
+
+        function renderAll() {
+            const user = getCurrentUser();
+            const headerNick = document.getElementById("header-nick-text");
+            const headerAvatarSlot = document.getElementById("header-avatar");
+            const headerCrown = document.getElementById("header-crown");
+            const profileAvatarBox = document.getElementById("profile-avatar-box");
+            const statusText = document.getElementById("auth-status-text");
+            const unlockBox = document.getElementById("admin-unlock-box");
+            const activeBox = document.getElementById("admin-active-box");
+            const crownToggle = document.getElementById("crown-visible-toggle");
+
+            if (user && user.registered) {
+                draftAvatar = user.avatar || null;
+                headerNick.textContent = `@${user.nickname}`;
+                document.getElementById("reg-nickname").value = user.nickname;
+                document.getElementById("reg-bio").value = user.bio || "";
+                const adminOn = Boolean(user.isAdmin);
+                unlockBox.style.display = adminOn ? "none" : "block";
+                activeBox.style.display = adminOn ? "block" : "none";
+                crownToggle.checked = user.showCrown !== false;
+                headerCrown.style.display = shouldShowCrown(user) ? "inline-flex" : "none";
+                statusText.textContent = `Активный профиль: @${user.nickname}${adminOn ? " (Администратор)" : ""} — ${user.bio || ""}`;
+
+                if (user.avatar) {
+                    headerAvatarSlot.outerHTML = `<img src="${user.avatar}" class="pill-avatar" id="header-avatar" alt="Аватар">`;
+                } else {
+                    headerAvatarSlot.outerHTML = `<div class="pill-avatar" id="header-avatar">${escapeHtml(user.nickname[0].toUpperCase())}</div>`;
+                }
+                profileAvatarBox.innerHTML = renderAvatarMarkup(user.nickname, user.avatar, "profile-avatar-preview");
+            } else {
+                headerNick.textContent = "Гость";
+                headerCrown.style.display = "none";
+                unlockBox.style.display = "block";
+                activeBox.style.display = "none";
+                crownToggle.checked = true;
+                headerAvatarSlot.outerHTML = `<div class="pill-avatar" id="header-avatar">Г</div>`;
+                profileAvatarBox.innerHTML = renderAvatarMarkup("Гость", null, "profile-avatar-preview");
+                statusText.textContent = "Вы ещё не зарегистрированы. Заполните никнейм и выберите аватарку ниже.";
+            }
+
+            renderPosts();
+            renderModerationLists();
+        }
+
+        renderAll();
     </script>
 </body>
 </html>
