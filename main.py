@@ -1,61 +1,114 @@
+import asyncio
+import logging
 import os
-import base64
-import requests
-from flask import Flask, request, jsonify
+from threading import Thread
+
+from aiogram import Bot, Dispatcher, types
+from aiogram.filters import CommandStart
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
-# Ваши данные
-TOKEN = os.getenv('BOT_TOKEN', 'ВАШ_ТОКЕН_БОТА')
-ADMIN_GROUP_ID = int(os.getenv('ADMIN_GROUP_ID', '-1001234567890')) # ID вашей группы админов
+logging.basicConfig(level=logging.INFO)
 
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9296983130:AAEFi2OATljdCPk_LX0ZCB85wXdKKKvU_H8")
+ADMIN_GROUP_ID = os.environ.get("ADMIN_GROUP_ID", "-1003913257980")
+
+# Замени на свою ссылку GitHub Pages: https://<пользователь>.github.io/<репозиторий>
+GITHUB_PAGES_URL = os.environ.get("GITHUB_PAGES_URL", "https://ТВОЙ_НИК.github.io/ТВОЙ_РЕПОЗИТОРИЙ")
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
 app = Flask(__name__)
-CORS(app) # Разрешает запросы с GitHub Pages
+CORS(app)
 
-@app.route('/')
-def home():
-    return "GreeLand Bot Server is running!", 200
 
-# Эндпоинт для приема заявок/жалоб из Mini App
-@app.route('/api/submit', methods=['POST'])
+@dp.message(CommandStart())
+async def cmd_start(message: types.Message):
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text="📱 Eloria Gram (Соцсеть)",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/social.html")
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="🚓 Фракции (Полиция / Спецназ NI)",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/factions.html")
+            ),
+            InlineKeyboardButton(
+                text="📝 Регистрация",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/register.html")
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="🚩 Жалобы",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/complaints.html")
+            ),
+            InlineKeyboardButton(
+                text="📅 Ивенты",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/events.html")
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="🪪 Паспорт",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/passport.html")
+            ),
+            InlineKeyboardButton(
+                text="📜 Правила",
+                web_app=WebAppInfo(url=f"{GITHUB_PAGES_URL}/rules.html")
+            )
+        ]
+    ])
+
+    text = (
+        "🇸🇪 <b>Eloria RP — Sundsvall</b>\n\n"
+        "Ролевое комьюнити в Brookhaven RP (северный шведский город Сундсвалль: "
+        "Stenstaden, Norra/Södra Berget, мост и остров Alnön).\n"
+        "Выбери нужное мини-приложение ниже:"
+    )
+    await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+
+@app.route("/api/submit", methods=["POST"])
 def handle_submit():
+    payload = request.get_json(silent=True) or {}
+    content = (payload.get("content") or "").strip()
+    if not content:
+        return jsonify({"ok": False, "error": "Empty content"}), 400
+
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
     try:
-        data = request.json
-        if not data:
-            return jsonify({'status': 'error', 'message': 'No data'}), 400
+        loop.run_until_complete(
+            bot.send_message(chat_id=ADMIN_GROUP_ID, text=content, parse_mode="HTML")
+        )
+        return jsonify({"ok": True}), 200
+    except Exception as exc:
+        logging.error("Failed to send message to group: %s", exc)
+        return jsonify({"ok": False, "error": str(exc)}), 500
+    finally:
+        loop.close()
 
-        content = data.get('content', '')
-        image = data.get('image', None)
 
-        if image:
-            # Если есть скриншот, отправляем как фото с подписью
-            header, encoded = image.split(",", 1)
-            image_data = base64.b64decode(encoded)
-            
-            url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
-            files = {'photo': ('screenshot.jpg', image_data, 'image/jpeg')}
-            data_payload = {'chat_id': ADMIN_GROUP_ID, 'caption': content, 'parse_mode': 'HTML'}
-            
-            response = requests.post(url, data=data_payload, files=files)
-        else:
-            # Если только текст
-            url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-            data_payload = {
-                'chat_id': ADMIN_GROUP_ID, 
-                'text': content, 
-                'parse_mode': 'HTML'
-            }
-            response = requests.post(url, data=data_payload)
+@app.route("/")
+def index():
+    return "Eloria RP Sundsvall backend is online."
 
-        if response.status_code == 200:
-            return jsonify({'status': 'success'})
-        else:
-            print(f"Telegram API Error: {response.text}")
-            return jsonify({'status': 'error', 'message': 'Telegram API error'}), 500
 
-    except Exception as e:
-        print(f"Server Error: {e}")
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+def run_flask():
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
 
-if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5000))
-    app.run(host='0.0.0.0', port=port)
+
+async def main():
+    Thread(target=run_flask, daemon=True).start()
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
