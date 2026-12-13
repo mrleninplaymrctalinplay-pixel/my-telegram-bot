@@ -76,28 +76,14 @@ def healthcheck():
 
 
 @app.post("/api/submit")
-def submit_form():
+async def submit_form():
     data = request.get_json(silent=True) or {}
     content = (data.get("content") or "").strip()
     if not content:
         return jsonify({"ok": False, "error": "Empty content"}), 400
 
-    async def send_to_group():
-        await bot.send_message(chat_id=int(ADMIN_GROUP_ID), text=content)
-
-    future = asyncio.run_coroutine_threadsafe(send_to_group(), bot_loop)
-    future.result(timeout=10)
+    await bot.send_message(chat_id=int(ADMIN_GROUP_ID), text=content)
     return jsonify({"ok": True})
-
-
-bot_loop: asyncio.AbstractEventLoop
-
-
-def start_bot():
-    global bot_loop
-    bot_loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(bot_loop)
-    bot_loop.run_until_complete(dp.start_polling(bot))
 
 
 def start_flask():
@@ -105,7 +91,10 @@ def start_flask():
     app.run(host="0.0.0.0", port=port, debug=False, use_reloader=False)
 
 
-if __name__ == "__main__":
-    Thread(target=start_bot, daemon=True).start()
-    start_flask()
+async def main():
+    Thread(target=start_flask, daemon=True).start()
+    await dp.start_polling(bot)
 
+
+if __name__ == "__main__":
+    asyncio.run(main())
